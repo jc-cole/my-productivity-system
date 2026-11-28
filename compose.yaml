@@ -1,0 +1,70 @@
+name: ${COMPOSE_PROJECT_NAME:-making-progress}
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "5m", max-file: "3"}
+x-defaults: &defaults
+  restart: unless-stopped
+  logging: *logging
+  security_opt: [no-new-privileges:true]
+services:
+  vikunja:
+    <<: *defaults
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    image: vikunja/vikunja:2.8.0@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e4346dc35551e1072636c3
+    environment:
+      VIKUNJA_SERVICE_PUBLICURL: ${VIKUNJA_PUBLIC_URL:-http://localhost:8081}
+      VIKUNJA_SERVICE_SECRET: ${VIKUNJA_JWT_SECRET:?Run scripts/bootstrap.py first}
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: "false"
+      VIKUNJA_DATABASE_TYPE: sqlite
+      VIKUNJA_DATABASE_PATH: /db/vikunja.sqlite
+      VIKUNJA_SERVICE_TIMEZONE: ${TIMEZONE:-America/New_York}
+      VIKUNJA_LOG_LEVEL: warning
+    volumes:
+      - ./runtime/vikunja/db:/db
+      - ./runtime/vikunja/files:/app/vikunja/files
+    healthcheck:
+      test: [CMD, /app/vikunja/vikunja, healthcheck]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  radicale:
+    <<: *defaults
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    image: making-progress-radicale:3.9.2
+    build: {context: ., dockerfile: deploy/Dockerfile.radicale}
+    volumes:
+      - ./runtime/radicale:/data
+      - ./deploy/radicale.conf:/config/config:ro
+      - ./runtime/secrets/radicale.users:/config/users:ro
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1',5232),3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  planner:
+    <<: *defaults
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    image: making-progress-planner:1.0.0
+    build: .
+    env_file: .env
+    environment:
+      METADATA_PATH: /data/metadata.sqlite
+    volumes: [./runtime/planner:/data]
+    depends_on:
+      vikunja: {condition: service_healthy}
+      radicale: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  caddy:
+    <<: *defaults
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-8080}:80", "127.0.0.1:${TASKS_PORT:-8081}:81", "127.0.0.1:${CALENDAR_PORT:-8082}:82"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./runtime/caddy/data:/data
+      - ./runtime/caddy/config:/config
+    depends_on: [planner]

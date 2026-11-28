@@ -1,0 +1,6 @@
+services:
+  caddy:
+    ports: !override ["0.0.0.0:80:80", "0.0.0.0:443:443"]
+    env_file: .env
+    volumes:
+      - ./deploy/Caddyfile.vps:/etc/caddy/Caddyfile:ro

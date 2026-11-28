@@ -1,0 +1,5 @@
+FROM python:3.13.11-slim@sha256:2b9c9803c6a287cafa0a8c917211dddd23dcd2016f049690ee5219f5d3f1636e
+COPY requirements-radicale.lock /tmp/requirements-radicale.lock
+RUN pip install --no-cache-dir -r /tmp/requirements-radicale.lock && useradd -u 1000 -m progress
+USER 1000:1000
+CMD ["radicale", "--config", "/config/config"]

@@ -1,0 +1,21 @@
+{
+ email {$TLS_EMAIL}
+ admin off
+}
+{$DASHBOARD_DOMAIN} {
+ header -Server
+ reverse_proxy planner:8000
+}
+{$TASKS_DOMAIN} {
+ header -Server
+ reverse_proxy vikunja:3456
+}
+{$CALENDAR_DOMAIN} {
+ header -Server
+ reverse_proxy radicale:5232
+}
+# Optional static website: explicitly uncomment and mount your own static directory.
+# {$WEBSITE_DOMAIN} {
+#   root * /srv/personal
+#   file_server
+# }

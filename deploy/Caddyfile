@@ -1,0 +1,16 @@
+{
+ auto_https off
+ admin off
+}
+:80 {
+ header -Server
+ reverse_proxy planner:8000
+}
+:81 {
+ header -Server
+ reverse_proxy vikunja:3456
+}
+:82 {
+ header -Server
+ reverse_proxy radicale:5232
+}
