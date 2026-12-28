@@ -10,3 +10,6 @@ node_modules/
 dist/
 *.egg-info/
 .coverage
+.dev/
+.deploy.env
+.deploy.json

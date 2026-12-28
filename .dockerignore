@@ -1,9 +1,14 @@
-.git
-.venv
-runtime
-backups
-.env*
-frontend/node_modules
-frontend/dist
-**/__pycache__
-.pytest_cache
+# Only the files named here enter production build contexts.
+*
+!Dockerfile
+!requirements.lock
+!requirements-radicale.lock
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!deploy/
+!deploy/Dockerfile.radicale
+backend/**/__pycache__/
+frontend/node_modules/
+frontend/dist/

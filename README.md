@@ -2,6 +2,14 @@
 
 A small self-hosted planning workspace: Vikunja owns tasks, Radicale owns calendar events, and a FastAPI/React dashboard brings them together. Local MCP clients use the same authenticated planning API. No LLM is needed for the dashboard.
 
+## Development workflow (in progress)
+
+Run `make dev` to initialize an isolated Compose project and open http://localhost:5173. Vite proxies `/api` to an auto-reloading backend. Development credentials and data are generated under `.dev/`; they are independent of production. `make dev-down` stops the stack without deleting its data. Source edits are mounted into the running containers; dependency and Dockerfile changes require a restart or rebuild.
+
+`make test` runs backend tests, a frontend build in a temporary directory, and Compose validation. `make test-full` runs the separate disposable live integration harness. `make build` builds production images locally after checking the VM CPU architecture. `make status` reports VM containers and resources; `make logs SERVICE=planner` follows logs. `make backup` stops production writers briefly, transfers a private backup to `backups/`, and verifies its checksum. Archives contain credentials: protect them and copy them off the source disk. Restore only into a new isolated directory as described in [operations](docs/operations.md#restore-and-portability).
+
+Copy `.deploy.json.example` to ignored `.deploy.json` to override the SSH destination, remote directory or local backup location. **Deployment and rollback are not implemented yet:** `make deploy` and `make rollback` fail without modifying production. Release retention and health timeout settings are reserved for that work.
+
 ## Start on a Linux desktop
 
 Requirements: Docker Engine, Docker Compose, Python 3.13+, and an ordinary user allowed to run Docker. Bootstrap creates new local credentials and empty calendars; it does not connect to existing accounts or create fictional appointments.
