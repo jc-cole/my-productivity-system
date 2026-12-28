@@ -14,15 +14,33 @@ WRITE=ToolAnnotations(readOnlyHint=False,destructiveHint=False,openWorldHint=Tru
 DELETE=ToolAnnotations(readOnlyHint=False,destructiveHint=True,openWorldHint=True)
 
 def request(method,path,**kwargs):
-    token=os.environ.get('MP_API_TOKEN')
+    write = kwargs.pop('_write', False)
+    return_conflict = kwargs.pop('_return_conflict', False)
+    token=os.environ.get('MP_API_WRITE_TOKEN') if write else os.environ.get('MP_API_TOKEN')
     if not token: raise ValueError('MP_API_TOKEN is required; use a separate read or write token')
     url=os.environ.get('MP_API_URL','http://localhost:8080').rstrip('/')
     parsed=urlsplit(url)
     if parsed.username or parsed.password or not (parsed.scheme=='https' or (parsed.scheme=='http' and parsed.hostname in ('localhost','127.0.0.1','::1'))):
         raise ValueError('Use HTTPS except for loopback')
     with httpx.Client(base_url=url,headers={'Authorization':'Bearer '+token},timeout=60) as client:
-        response=client.request(method,path,**kwargs)
-        if response.is_error: raise ToolError(f'Planning API HTTP {response.status_code}: {response.text[:2000]}')
+        try: response=client.request(method,path,**kwargs)
+        except httpx.RequestError: raise ToolError('Planning API unavailable or timed out.') from None
+        if response.status_code==409 and return_conflict:
+            try: detail=response.json().get('detail')
+            except (ValueError,AttributeError): detail=None
+            if isinstance(detail,dict):
+                conflicts=detail.get('conflicts',[])
+                if not isinstance(conflicts,list): conflicts=[]
+                candidates=detail.get('candidates',[])
+                if not isinstance(candidates,list): candidates=[]
+                return {'_conflict':{'message':str(detail.get('message','Conflict'))[:300],
+                        'conflicts':[{k:e[k] for k in ('uid','event_id','title','start','end') if k in e} for e in conflicts[:20] if isinstance(e,dict)],
+                        'candidates':[{k:e[k] for k in ('id','title','parent_project_id') if k in e} for e in candidates[:20] if isinstance(e,dict)],
+                        'truncated':len(conflicts)>20 or len(candidates)>20}}
+            return {'_conflict':{'message':str(detail or 'Conflict; refresh before retrying')[:300]}}
+        if response.status_code==422:
+            raise ToolError('Planning API HTTP 422; input is invalid or outside working hours without explicit permission.')
+        if response.is_error: raise ToolError(f'Planning API HTTP {response.status_code}; request failed or data is unavailable.')
         return response.json()
 
 @server.tool(annotations=READ)

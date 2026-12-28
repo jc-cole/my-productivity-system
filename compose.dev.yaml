@@ -1,0 +1,18 @@
+services:
+  planner:
+    command: [uvicorn, 'mp.app:create_app', --factory, --host, 0.0.0.0, --port, '8000', --reload, --reload-dir, /app/backend, --no-access-log]
+    volumes:
+      - ../backend:/app/backend:ro
+  frontend:
+    image: node:24.11.1-alpine@sha256:682368d8253e0c3364b803956085c456a612d738bd635926d73fa24db3ce53d7
+    working_dir: /app
+    command: sh -c 'npm ci && npm run dev -- --host 0.0.0.0'
+    environment:
+      VITE_API_PROXY: http://planner:8000
+    ports: ['127.0.0.1:5173:5173']
+    volumes:
+      - ../frontend:/app
+      - dev-node-modules:/app/node_modules
+    depends_on: [planner]
+volumes:
+  dev-node-modules:

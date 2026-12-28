@@ -3,6 +3,8 @@
 import argparse
 from datetime import datetime, timezone
 import os
+import json
+import re
 from pathlib import Path
 import subprocess
 import tarfile
@@ -22,6 +24,17 @@ try:
     with tarfile.open(backup.with_suffix('.partial'),'w:gz') as archive:
         for name in ['runtime','.env','compose.yaml','deploy']:
             archive.add(ROOT/name,arcname=name,recursive=True)
+        # Release snapshots contain configuration and image IDs, not tunnel credentials.
+        pointer=ROOT/'.releases/current.json'
+        if pointer.exists():
+            state=json.loads(pointer.read_text())
+            archive.add(pointer,arcname='.releases/current.json')
+            for name in {state.get('current'),state.get('previous')} - {None}:
+                if name!='baseline' and not re.fullmatch(r'[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}',name):
+                    raise ValueError('Invalid saved release ID')
+                path=ROOT/'.releases'/name
+                if not path.is_dir(): raise ValueError('Saved release directory missing')
+                archive.add(path,arcname='.releases/'+name,recursive=True)
     backup.with_suffix('.partial').replace(backup)
 finally:
     if running:subprocess.run(compose+['start',*running],check=True)

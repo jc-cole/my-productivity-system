@@ -5,6 +5,7 @@ import asyncio
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import secrets
 from pathlib import Path
 import sys
 import uuid
@@ -112,6 +113,29 @@ assert httpx.put(personal+'day.ics',auth=auth,content=busy,headers={'Content-Typ
 assert call('GET','/free-time',params={'start':'2026-11-02T00:00:00-05:00','end':'2026-11-03T00:00:00-05:00'})['windows']==[]
 assert client.post('/api/sessions',json={**payload,'start':'2026-11-02T14:00:00Z','operation_id':'blocked-'+stamp}).status_code==409
 print('PASS real CalDAV recurring events, DST offsets, all-day availability and conflict rejection')
+
+# Fixed-offset timestamps must survive an actual CalDAV range search. A
+# floating serialization would make the second overlapping creation succeed.
+event_payload={'operation_id':'personal-'+stamp,'title':'Disposable personal event',
+               'start':'2032-12-25T10:00:00-05:00','end':'2032-12-25T11:00:00-05:00'}
+token_path=root/'runtime/planner/chatgpt-write-token'
+if token_path.exists(): raise SystemExit('Unexpected scoped credential in disposable stack')
+scoped_token=secrets.token_urlsafe(48)
+token_path.write_text(scoped_token);token_path.chmod(0o600)
+try:
+    with httpx.Client(base_url=base,headers={'Authorization':'Bearer '+scoped_token},timeout=60) as scoped:
+        first=scoped.post('/api/ai/events',json=event_payload);first.raise_for_status();personal_event=first.json()
+        retry=scoped.post('/api/ai/events',json=event_payload);retry.raise_for_status();assert retry.json()['event_id']==personal_event['event_id']
+        conflict=scoped.post('/api/ai/events',json={**event_payload,'operation_id':'overlap-'+stamp})
+        assert conflict.status_code==409 and conflict.json()['detail']['conflicts']
+        edited=scoped.patch('/api/ai/events/'+personal_event['event_id'],json={'etag':personal_event['etag'],'title':'Edited personal event'})
+        edited.raise_for_status();assert edited.json()['title']=='Edited personal event'
+        assert scoped.delete('/api/sessions/'+one['session_id'],params={'etag':'x'}).status_code==403
+        history=scoped.get('/api/activity');history.raise_for_status()
+        assert any(item['operation_id']==event_payload['operation_id'] and item['entity_id']==personal_event['event_id'] for item in history.json()['items'])
+finally:
+    token_path.unlink(missing_ok=True)
+print('PASS ordinary event conditional creation, offset-aware conflict detection and editing')
 
 async def mcp():
     env={**os.environ,'PYTHONPATH':str(Path(__file__).resolve().parents[1]/'backend'),'MP_API_URL':base,'MP_API_TOKEN':s['API_WRITE_TOKEN']}

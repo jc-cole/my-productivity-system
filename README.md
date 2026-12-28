@@ -2,13 +2,13 @@
 
 A small self-hosted planning workspace: Vikunja owns tasks, Radicale owns calendar events, and a FastAPI/React dashboard brings them together. Local MCP clients use the same authenticated planning API. No LLM is needed for the dashboard.
 
-## Development workflow (in progress)
+## Development and deployment workflow
 
 Run `make dev` to initialize an isolated Compose project and open http://localhost:5173. Vite proxies `/api` to an auto-reloading backend. Development credentials and data are generated under `.dev/`; they are independent of production. `make dev-down` stops the stack without deleting its data. Source edits are mounted into the running containers; dependency and Dockerfile changes require a restart or rebuild.
 
 `make test` runs backend tests, a frontend build in a temporary directory, and Compose validation. `make test-full` runs the separate disposable live integration harness. `make build` builds production images locally after checking the VM CPU architecture. `make status` reports VM containers and resources; `make logs SERVICE=planner` follows logs. `make backup` stops production writers briefly, transfers a private backup to `backups/`, and verifies its checksum. Archives contain credentials: protect them and copy them off the source disk. Restore only into a new isolated directory as described in [operations](docs/operations.md#restore-and-portability).
 
-Copy `.deploy.json.example` to ignored `.deploy.json` to override the SSH destination, remote directory or local backup location. **Deployment and rollback are not implemented yet:** `make deploy` and `make rollback` fail without modifying production. Release retention and health timeout settings are reserved for that work.
+Copy `.deploy.json.example` to ignored `.deploy.json` to override the SSH destination, remote directory or local backup location. Run `make deploy` to test, build locally, and deploy; `make rollback` restores the previous compatible release. See the [workflow guide](docs/deployment-workflow.md) for the command table, migration precautions, release tracking and recovery.
 
 ## Start on a Linux desktop
 
@@ -43,8 +43,10 @@ Save a short Making Progress note for future you. Task estimates are optional lo
 ## Documentation
 
 - [Architecture, decisions, API, configuration](docs/architecture.md)
+- [Development and automated deployment workflow](docs/deployment-workflow.md)
 - [Deployment, backups, restore, migration, resources](docs/operations.md)
-- [Local Codex / Claude Code and ChatGPT limitations](docs/ai.md)
+- [Local Codex / Claude Code and ChatGPT integration](docs/ai.md)
+- [Private ChatGPT MCP tunnel and scoped writes](docs/private-mcp.md)
 - [Device sync and physical-device checks](docs/devices.md)
 - [Pinned upstream research and compatibility](docs/upstream.md)
 - [Validation results and remaining limits](docs/validation.md)

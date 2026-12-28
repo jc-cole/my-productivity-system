@@ -1,0 +1,7 @@
+{
+  "ssh_destination": "azureuser@debian-but-lesbian",
+  "remote_directory": "~/making-progress",
+  "local_backup_directory": "backups",
+  "release_retention": 3,
+  "health_timeout_seconds": 120
+}

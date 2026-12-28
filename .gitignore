@@ -13,3 +13,5 @@ dist/
 .dev/
 .deploy.env
 .deploy.json
+.releases/
+.deploy.lock

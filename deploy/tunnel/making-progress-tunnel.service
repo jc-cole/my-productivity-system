@@ -1,0 +1,33 @@
+[Unit]
+Description=Making Progress read-only Secure MCP Tunnel
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=mp-tunnel
+Group=mp-tunnel
+LoadCredential=profile.yaml:/etc/making-progress-tunnel/making-progress.yaml
+LoadCredential=openai:/etc/making-progress-tunnel/openai-key
+LoadCredential=planner-read:/etc/making-progress-tunnel/planner-read
+LoadCredential=planner-url:/etc/making-progress-tunnel/planner-url
+RuntimeDirectory=making-progress-tunnel
+RuntimeDirectoryMode=0700
+ExecStart=/opt/making-progress-tunnel/tunnel-client run --profile-file /run/credentials/making-progress-tunnel.service/profile.yaml --health.unix-socket /run/making-progress-tunnel/health.sock --log.level warn
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
