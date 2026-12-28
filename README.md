@@ -4,7 +4,7 @@ A small self-hosted planning workspace: Vikunja owns tasks, Radicale owns calend
 
 ## Start on a Linux desktop
 
-Requirements: Docker Engine, Docker Compose **2.24.4 or newer** (VPS override uses `!override`), Python 3.13+, and an ordinary user allowed to run Docker. Bootstrap creates new local credentials and empty calendars; it does not connect to existing accounts or create fictional appointments.
+Requirements: Docker Engine, Docker Compose, Python 3.13+, and an ordinary user allowed to run Docker. Bootstrap creates new local credentials and empty calendars; it does not connect to existing accounts or create fictional appointments.
 
 ```bash
 python3 -m venv .venv
@@ -14,7 +14,7 @@ python3 -m venv .venv
 
 Open **http://localhost:8080**. The browser asks for HTTP Basic credentials. Read the generated dashboard username/password in `runtime/secrets/first-login.json` locally. The same file contains the separate Vikunja password. Open **http://localhost:8081** and log into Vikunja as `progress`. Calendar credentials are `CALENDAR_USER` and `CALENDAR_PASSWORD` in the ignored `.env`; the CalDAV server is **http://localhost:8082**. Do not share these files or paste their contents into AI conversations.
 
-Only Caddy’s three ports bind to loopback. HTTPS is required for remote use; follow [deployment instructions](docs/operations.md). The desktop must remain awake for syncing. Bootstrap is repeatable: existing accounts, Inbox, calendars, and token are reused. Public Vikunja registration is disabled throughout.
+All three application ports bind to loopback. HTTPS is required for remote use; follow [deployment instructions](docs/operations.md). The desktop must remain awake for syncing. Bootstrap is repeatable: existing accounts, Inbox, calendars, and token are reused. Public Vikunja registration is disabled throughout.
 
 To configure before starting:
 

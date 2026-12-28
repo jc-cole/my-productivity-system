@@ -19,7 +19,7 @@ root=Path(tempfile.mkdtemp(prefix='mp-validate-'))
 restore=Path(str(root)+'-restore')
 for name in ['backend','frontend','deploy','scripts','tests']:
     shutil.copytree(SOURCE/name,root/name,ignore=shutil.ignore_patterns('node_modules','dist','__pycache__'))
-for name in ['compose.yaml','compose.vps.yaml','Dockerfile','requirements.lock','requirements-radicale.lock','.env.example','.dockerignore','pyproject.toml']:
+for name in ['compose.yaml','Dockerfile','requirements.lock','requirements-radicale.lock','.env.example','.dockerignore','pyproject.toml']:
     shutil.copy(SOURCE/name,root/name)
 
 def run(*command,**kwargs):subprocess.run(command,check=True,**kwargs)

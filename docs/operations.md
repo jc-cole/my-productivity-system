@@ -15,23 +15,9 @@ tailscale serve status
 
 Set `PUBLIC_ORIGIN=https://your-host.your-tailnet.ts.net`, `VIKUNJA_PUBLIC_URL=https://your-host.your-tailnet.ts.net:8443` in `.env`, and run `docker compose up -d`. Use `https://your-host.your-tailnet.ts.net:9443` for native CalDAV clients, with Tailscale running on those devices. Serve provides TLS, while application authentication stays enabled. Do not use Funnel for this private deployment. Test actual CalDAV sync after setting up the device VPN. Loopback dashboard writes will require the configured HTTPS origin afterward. HTTPS URLs include the chosen port except default 443.
 
-## VPS
+## Private VPS
 
-Do this only when ready to deploy. No DNS or public ingress was configured during implementation.
-
-1. Use a supported Linux host and install Docker/Compose. Copy the repository and restore or bootstrap empty data. Use an ordinary Docker-enabled user; bootstrap records UID/GID for correct bind-mount ownership. Do not run bootstrap as root. If restoring under a different user, update `LOCAL_UID/GID` and have an administrator change ownership of the restored runtime directory to that user.
-2. Supply real `DASHBOARD_DOMAIN`, `TASKS_DOMAIN`, `CALENDAR_DOMAIN`, `TLS_EMAIL`, `PUBLIC_ORIGIN=https://<dashboard domain>`, `VIKUNJA_PUBLIC_URL=https://<tasks domain>` in `.env`. Configure DNS yourself. Never leave example domains in an actual deployment.
-3. Allow only intended SSH administration and TCP 80/443. Docker port publishing can bypass some firewall frontends: inspect actual rules and `docker compose ... ps`.
-4. Start with the override:
-
-```bash
-docker compose -f compose.yaml -f compose.vps.yaml config --quiet
-docker compose -f compose.yaml -f compose.vps.yaml up -d
-```
-
-The override replaces all desktop port mappings and mounts the TLS Caddyfile. Caddy obtains/renews certificates and retains them in `runtime/caddy`. Native CalDAV endpoints receive their own Basic authentication, without browser redirect middleware. Browser dashboard also requires its own credentials. Use the override for subsequent operations. Optional static personal website configuration is commented out in `deploy/Caddyfile.vps`; add your own content and mount only when explicitly desired.
-
-A fresh VPS may be bootstrapped with temporary loopback defaults first, then switch to domain settings and the override. When bootstrapping after switching, keep public domain DNS ready; account/calendar initialization uses internal URLs and does not depend on public TLS.
+Use the same loopback-only Compose configuration on a VPS, with Tailscale Serve providing private HTTPS. Install Docker and Compose, copy the repository and restore or bootstrap data as an ordinary Docker-enabled user. If restoring under a different user, update `LOCAL_UID` and `LOCAL_GID` and arrange ownership of the restored runtime directory. Public ingress is not supported by this configuration.
 
 ## Build away from the VPS
 
@@ -44,7 +30,7 @@ docker save making-progress-planner:1.0.0 making-progress-radicale:3.9.2 | gzip 
 gunzip -c /tmp/making-progress-images.tar.gz | docker load
 ```
 
-On the VPS pull pinned Vikunja and Caddy with `docker compose pull vikunja caddy`, then `docker compose up -d --no-build`. For first bootstrap after loading images, use `MP_SKIP_BUILD=1 .venv/bin/python scripts/bootstrap.py` to skip custom builds. Python dependencies for bootstrap still need installing. Alternatively publish the two custom images in your own registry, change the explicit custom image tags, and pull. Never change upstream pins to `latest`.
+On the VPS pull pinned Vikunja with `docker compose pull vikunja`, then `docker compose up -d --no-build`. For first bootstrap after loading images, use `MP_SKIP_BUILD=1 .venv/bin/python scripts/bootstrap.py` to skip custom builds. Python dependencies for bootstrap still need installing. Alternatively publish the two custom images in your own registry, change the explicit custom image tags, and pull. Never change upstream pins to `latest`.
 
 ## Consistent backups
 
@@ -52,10 +38,9 @@ Run from the repository, as the owner of runtime files:
 
 ```bash
 .venv/bin/python scripts/backup.py --output /path/to/private/backups --keep 14
-# VPS: add --vps
 ```
 
-Writers stop briefly; the script archives runtime databases, attachments, calendar collections, metadata, all generated credentials, `.env`, deployment files, and Caddy state. It restarts exactly the previously running services in `finally`. It does not blindly copy active SQLite files. Backup names include UTC timestamps, archive creation is private (umask 077), and only completed archives count toward retention. Retention applies only in the chosen backup directory. Check script exit status and Docker state after a failed backup; an interrupted host/power failure can leave services stopped. Keep the archive private: it includes secrets. Do not put the output directory inside `runtime`.
+Writers stop briefly; the script archives runtime databases, attachments, calendar collections, metadata, all generated credentials, `.env`, deployment files. It restarts exactly the previously running services in `finally`. It does not blindly copy active SQLite files. Backup names include UTC timestamps, archive creation is private (umask 077), and only completed archives count toward retention. Retention applies only in the chosen backup directory. Check script exit status and Docker state after a failed backup; an interrupted host/power failure can leave services stopped. Keep the archive private: it includes secrets. Do not put the output directory inside `runtime`.
 
 Copy each completed archive off the source disk using an existing encrypted SSH destination, removable encrypted disk, or other personally chosen storage. For example `rsync -a --chmod=F600 /private/backups/ your-backup-host:/private/making-progress/`. Same-disk retention alone does not protect against disk failure. This repository does not provision storage or a paid account.
 
@@ -65,7 +50,7 @@ Example crontab entry to install yourself, after checking paths and permissions:
 17 3 * * * cd /absolute/path/productivity-system && .venv/bin/python scripts/backup.py --output /private/backups --keep 14 >> /private/backup-status.log 2>&1
 ```
 
-Use `--vps` if deployed with that override. Rotate the status log separately. Docker service logs already have 3 × 5 MB per service retention.
+Rotate the status log separately. Docker service logs already have 3 × 5 MB per service retention.
 
 ## Restore and portability
 
@@ -73,9 +58,9 @@ Use `--vps` if deployed with that override. Rotate the status log separately. Do
 .venv/bin/python scripts/restore.py /private/backups/making-progress-TIMESTAMP.tar.gz /tmp/mp-restored
 ```
 
-Restore **requires a nonexistent destination** and rejects unsafe tar paths, links, and devices. It never silently overwrites live data. For an isolated test, set a new `COMPOSE_PROJECT_NAME` and unused ports in the restored `.env`, set its `PUBLIC_ORIGIN` / `VIKUNJA_PUBLIC_URL` accordingly, and use desktop `compose.yaml` only. Images must already be loaded/pulled because the archive stores runtime/configuration, not application source or images. Start from that destination with `docker compose up -d --no-build`. Check task/calendar contents, note, authentication, and attachments. Shut down that isolated instance afterward.
+Restore **requires a nonexistent destination** and rejects unsafe tar paths, links, and devices. It never silently overwrites live data. For an isolated test, set a new `COMPOSE_PROJECT_NAME` and unused ports in the restored `.env`, set its `PUBLIC_ORIGIN` / `VIKUNJA_PUBLIC_URL` accordingly, and use `compose.yaml`. Images must already be loaded/pulled because the archive stores runtime/configuration, not application source or images. Start from that destination with `docker compose up -d --no-build`. Check task/calendar contents, note, authentication, and attachments. Shut down that isolated instance afterward.
 
-For desktop → VPS migration: stop editing, create a final backup, securely copy repository + images (or pull images) + archive, restore into a new deployment directory, update UID/GID ownership/domain settings, start with VPS override, verify both native sync and dashboard, then keep the old host stopped. Never operate two independent writable restores as if they were synchronized.
+For desktop → VPS migration: stop editing, create a final backup, securely copy repository + images (or pull images) + archive, restore into a new deployment directory, update UID/GID ownership and private URLs, start with Compose, verify both native sync and dashboard, then keep the old host stopped. Never operate two independent writable restores as if they were synchronized.
 
 ## Updates and credential rotation
 

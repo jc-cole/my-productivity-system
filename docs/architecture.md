@@ -2,12 +2,10 @@
 
 ```mermaid
 flowchart LR
- Browser --> Caddy
- Devices[Native CalDAV clients] --> Caddy
- MCP[Local MCP stdio adapter] -->|read or write bearer token| Caddy
- Caddy --> Planner[FastAPI + static React]
- Caddy --> Vikunja
- Caddy --> Radicale
+ Browser -->|Tailscale Serve or loopback| Planner[FastAPI + static React]
+ Browser -->|Tailscale Serve or loopback| Vikunja
+ Devices[Native CalDAV clients] -->|Tailscale Serve or loopback| Radicale
+ MCP[Local MCP stdio adapter] -->|authenticated HTTP| Planner
  Planner -->|REST API v1| Vikunja
  Planner -->|CalDAV| Radicale
  Planner --> Metadata[Small SQLite metadata DB]
@@ -48,7 +46,6 @@ Ordinary session edits reload the full iCalendar object, preserve unknown proper
 | `METADATA_PATH` | Container-local SQLite path, default `/data/metadata.sqlite` |
 | `LOCAL_UID`, `LOCAL_GID` | Bootstrap user’s ownership for the three application containers |
 | `*_PORT` | Desktop loopback ports, default 8080/8081/8082 |
-| `*_DOMAIN`, `TLS_EMAIL` | Placeholder VPS configuration; edit before public deployment |
 
 Adding calendars in a phone does not automatically select them for conflict checks. Discover available collections using `GET /api/calendars`, then add their owner paths to `CALENDAR_PATHS`. Nonexistent selected collections generate a partial-data warning. This MVP supports one Radicale account, no shared external calendars, no calendar-selection settings UI.
 

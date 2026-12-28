@@ -4,7 +4,7 @@ These results come from actual execution on this Linux host, with disposable cre
 
 ## Passed
 
-- Production Docker builds for the planning app/static React frontend and fully locked Radicale image; pinned Vikunja/Caddy pulled by digest.
+- Production Docker builds for the planning app/static React frontend and fully locked Radicale image; pinned Vikunja pulled by digest.
 - TypeScript type checking and Vite production build; npm dependency audit: zero reported vulnerabilities at validation.
 - **8 pytest tests:** browser/machine authentication and CSRF Origin enforcement; recurrence/DST/all-day/transparent/cancelled parsing; all-day availability and missing-calendar failure; date bounds; schedule retry reconciliation after an injected metadata commit failure following a successful remote write; recurring/invitation edit rejection; cleartext remote MCP token rejection (including misleading URL userinfo); dense recurrence expansion refusal.
 - Fresh real-service bootstrap with public registration disabled, supported Vikunja account CLI, limited API token, Inbox, Personal and Work Sessions calendars. Rerun bootstrap preserved existing resources. The final bootstrap also exercised private PTY password input without a password in process arguments. Native Vikunja healthcheck executed successfully.
@@ -16,7 +16,7 @@ These results come from actual execution on this Linux host, with disposable cre
 - Container recreation preserved Vikunja task completion, Radicale recurring events, planning note, and credentials.
 - Writers-stopped backup completed with private permissions. Archive restored to a separate destination, project/network, and ports; real restored services returned the pre-backup task/calendar/note data and accepted restored credentials. Restore refuses an existing destination and rejects unsafe archive entries.
 - Headless Chromium browser against a disposable restored stack: HTTP Basic login, quick capture, focus, session form preview/save, refreshed agenda, note save, desktop and 390px mobile layouts, no horizontal overflow and no runtime JavaScript errors. Screenshots were inspected locally; no real personal data was used.
-- Desktop Caddy configuration validated; Compose desktop and VPS override syntax validated. The final user-only local deployment is reachable on loopback and contains no fictional tasks/events.
+- The historical validation used a proxy; current direct loopback Compose configuration requires fresh validation.
 
 ## Repeat the checks
 
@@ -25,7 +25,6 @@ These results come from actual execution on this Linux host, with disposable cre
 npm --prefix frontend ci
 npm --prefix frontend run build
 docker compose config --quiet
-docker compose -f compose.yaml -f compose.vps.yaml config --quiet
 docker compose build
 .venv/bin/python -u scripts/validate-live.py
 ```
@@ -52,7 +51,7 @@ Host: Arch Linux, kernel `7.3.6-arch1-1`, x86_64, 8 logical CPUs, 15.34 GiB RAM,
 | Vikunja | 46.43 MiB | 51.95 MiB |
 | Radicale | 26.48 MiB | 29.38 MiB |
 | Planner | 47.23 MiB | 65.20 MiB |
-| Caddy | 15.72 MiB | 18.46 MiB |
+| Historical proxy | 15.72 MiB | 18.46 MiB |
 | **Sum** | **135.86 MiB** | **164.99 MiB** |
 
 Light workload was the disposable integration sequence: a handful of tasks/sessions, CalDAV external edits, a three-occurrence recurring series, all-day event, and MCP calls. Measurements exclude Docker/host overhead, frontend image-build memory, browser test processes, other test stacks, and unrelated desktop processes. This is evidence of small runtime memory on this host, **not a measurement on a 1-vCPU/1-GB VPS**, a load test, or a guarantee with large calendars/attachments. See operations.md before selecting a VPS size.

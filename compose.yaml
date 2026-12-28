@@ -9,6 +9,7 @@ x-defaults: &defaults
 services:
   vikunja:
     <<: *defaults
+    ports: ["127.0.0.1:${TASKS_PORT:-8081}:3456"]
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     image: vikunja/vikunja:2.8.0@sha256:35d937baf3b5d5803bed6b9e11d007448b7b536df9e4346dc35551e1072636c3
     environment:
@@ -29,6 +30,7 @@ services:
       retries: 3
   radicale:
     <<: *defaults
+    ports: ["127.0.0.1:${CALENDAR_PORT:-8082}:5232"]
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     image: making-progress-radicale:3.9.2
     build: {context: ., dockerfile: deploy/Dockerfile.radicale}
@@ -43,6 +45,7 @@ services:
       retries: 3
   planner:
     <<: *defaults
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-8080}:8000"]
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     image: making-progress-planner:1.0.0
     build: .
@@ -58,13 +61,3 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-  caddy:
-    <<: *defaults
-    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
-    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
-    ports: ["127.0.0.1:${DASHBOARD_PORT:-8080}:80", "127.0.0.1:${TASKS_PORT:-8081}:81", "127.0.0.1:${CALENDAR_PORT:-8082}:82"]
-    volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./runtime/caddy/data:/data
-      - ./runtime/caddy/config:/config
-    depends_on: [planner]

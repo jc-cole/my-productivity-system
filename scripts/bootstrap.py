@@ -46,7 +46,7 @@ def create_account(password):
 def save(values):
     # Single quotes protect bcrypt's dollar signs from Compose interpolation.
     tmp=ROOT/'.env.tmp';tmp.write_text(''.join(f"{k}='{v}'\n" for k,v in values.items()));os.chmod(tmp,0o600);tmp.replace(ROOT/'.env')
-for path in ['vikunja/db','vikunja/files','radicale','planner','caddy/data','caddy/config','secrets']:
+for path in ['vikunja/db','vikunja/files','radicale','planner','secrets']:
     p=ROOT/'runtime'/path;p.mkdir(parents=True,exist_ok=True);p.chmod(0o700)
 if os.getuid()==0: raise SystemExit('Run bootstrap as an ordinary Docker-enabled user, not root.')
 if not (ROOT/'.env').exists():
@@ -102,7 +102,5 @@ result=subprocess.run(['docker','compose','run','--rm','--no-deps','-T','planner
 if result.returncode:
     print(result.stderr[-2000:]);raise SystemExit('Bootstrap failed; fix the error then rerun. Existing data is preserved.')
 values.update(json.loads(result.stdout.strip().splitlines()[-1]));save(values)
-# One-shot ownership initialization also handles data from an older root-run Caddy.
-compose('run','--rm','--no-deps','--user','0','--entrypoint','chown','caddy','-R',str(os.getuid())+':'+str(os.getgid()),'/data','/config')
 compose('up','-d')
 print('Ready: '+values['PUBLIC_ORIGIN']+'\nFirst-login credentials: runtime/secrets/first-login.json\nCalDAV password and machine tokens: .env (keep private).')
